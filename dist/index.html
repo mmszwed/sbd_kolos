@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL · Powtórka do kolokwium</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="pytania.js"></script>
+  <script defer src="quiz.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">&gt;_</span> SQL / Oracle</div>
+      <div class="top-actions">
+        <button id="review-key" class="quiet" type="button">Weryfikacja klucza</button>
+        <button id="restart" class="quiet" type="button">Zacznij od nowa</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <h1>Powtórka do kolokwium</h1>
+      <p>Zaznacz wszystkie pasujące odpowiedzi, a potem sprawdź swój wybór.</p>
+    </div>
+    <div class="layout">
+      <aside class="sidebar" aria-label="Postęp i nawigacja">
+        <section class="panel progress-panel" aria-labelledby="progress-title">
+          <h2 id="progress-title">Twój postęp</h2>
+          <div class="count"><strong id="checked">0</strong><span id="total"></span></div>
+          <progress id="progress" value="0" aria-label="Sprawdzone pytania"></progress>
+          <div class="stats">
+            <span class="good" id="good-count"></span>
+            <span class="bad" id="bad-count"></span>
+          </div>
+        </section>
+        <section class="panel navigation" aria-labelledby="navigation-title">
+          <div class="nav-heading">
+            <h2 id="navigation-title">Pytania</h2>
+            <label for="filter" class="sr-only">Pokaż pytania</label>
+            <select id="filter">
+              <option value="all">Wszystkie</option>
+              <option value="unanswered">Niesprawdzone</option>
+              <option value="wrong">Do powtórki</option>
+              <option value="audit">Uwagi do klucza</option>
+            </select>
+          </div>
+          <nav id="grid" class="question-grid" aria-label="Numery pytań"></nav>
+          <button type="button" class="quiet retry" id="retry" hidden>Rozwiąż błędne ponownie</button>
+        </section>
+      </aside>
+
+      <section id="workspace" class="panel workspace" aria-label="Rozwiązywanie pytań">
+        <form id="form">
+          <div class="question-meta">
+            <span id="position"></span>
+            <span id="page"></span>
+          </div>
+          <h2 id="prompt" tabindex="-1"></h2>
+          <fieldset id="options" aria-labelledby="prompt"></fieldset>
+          <div id="feedback" aria-live="polite"></div>
+          <div class="actions">
+            <button type="button" id="previous" class="secondary">Poprzednie</button>
+            <button type="submit" id="check" class="primary">Sprawdź odpowiedź</button>
+            <button type="button" id="next" class="secondary">Następne</button>
+          </div>
+        </form>
+        <div id="empty" class="empty" hidden>
+          <h2 id="empty-title" tabindex="-1"></h2>
+          <button type="button" id="show-all" class="secondary">Pokaż wszystkie pytania</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <dialog id="key-dialog" aria-labelledby="key-title">
+    <div class="dialog-heading">
+      <h2 id="key-title">Weryfikacja klucza</h2>
+      <form method="dialog"><button class="secondary" autofocus>Zamknij</button></form>
+    </div>
+    <p id="key-summary"></p>
+    <ol id="key-notes"></ol>
+  </dialog>
+</body>
+</html>
