@@ -1,0 +1,85 @@
+Weryfikacja bazy pytań — 2026-12-08
+
+PLIKI
+W folderze „do weryfikacji” znaleziono dwa dostarczone pliki PDF:
+- SQL kolos baza.docx (1).pdf: 12 stron, 79 kompletnych pytań.
+  Jest identyczny bajt po bajcie z „SQL kolos baza.docx.pdf” w katalogu głównym.
+  SHA-256 obu plików: f58747af52cf263644dbadee0c3757780b13bc594eb8ba550fc46edad3e64aaa
+- baza-optymalizacja.pdf: 14 stron, 89 kompletnych pytań i jeden urwany nagłówek zadania.
+  SHA-256: 049b5a899e38692dff07ceedaa185783fb410db517542584c9d22f3f7afcc7b9
+
+Pliki wymagane do działania aplikacji są obecne:
+dist/index.html, dist/style.css, dist/pytania.js, dist/quiz.js.
+Obecne są także oba pliki startowe: Uruchom.bat i Uruchom.command.
+Bez zewnętrznego spisu materiałów nie można stwierdzić, czy miały być dostarczone
+jeszcze inne pliki. Sprawdzenie obejmuje wszystkie trzy znalezione PDF-y.
+
+PORÓWNANIE
+Przed zmianą: 79 pytań. Po zmianie: 89 pytań.
+Pytania 1–79 z obu wersji PDF są już w bazie, razem z wariantami odpowiedzi.
+Różnice dotyczą literówek, komentarzy autorów, formatowania oraz istniejących
+doprecyzowań w aplikacji (m.in. pytania 19, 36, 59, 66 i 79).
+Dotychczasowe pytania, identyfikatory i klucz pozostawiono bez zmian.
+
+Dodane pytania z „baza-optymalizacja.pdf”:
+Numer PDF -> numer w aplikacji | strona | temat | klucz aplikacji
+80 -> 80 | 12 | histogram częstotliwości | C
+81 -> 81 | 12 | kompresja indeksu | A, D, F
+82 -> 82 | 13 | wskaźnik zgrupowania indeksu | A
+83 -> 83 | 13 | INDEX RANGE SCAN | B, C, D
+84 -> 84 | 13 | usuwanie statystyk | A
+86 -> 85 | 13 | selektywność większa od 1 | A
+87 -> 86 | 13 | powody wyboru FULL TABLE SCAN | C, D
+88 -> 87 | 13–14 | przywilej systemowy | A, B, C
+89 -> 88 | 14 | odebranie przywileju roli | C
+90 -> 89 | 14 | REVOKE SELECT, ALTER | B, F
+
+Numeru 85 nie ma w PDF-ie. Nie jest to brak importu.
+Na stronie 14 po pytaniu 90 znajduje się wyłącznie nagłówek:
+„1. Dana jest historia transakcji zakończona awarią:”.
+Brakuje historii transakcji, polecenia i wariantów odpowiedzi. Dokument kończy się
+na tej stronie. Nie da się na tej podstawie utworzyć rozwiązywalnego pytania.
+
+UWAGI DO NOWEGO KLUCZA
+- PDF 80: zaznaczono A; poprawnie C (NDV <= liczba przedziałów).
+- PDF 81: B i C są identyczne; zachowano obie opcje i kolejność.
+- PDF 82: niski clustering factor sprzyja użyciu indeksu, ale nie gwarantuje
+  niższego kosztu od pełnego skanu przy dowolnym zapytaniu.
+- PDF 83: doprecyzowano typowy wybór operacji dla indeksu jednokolumnowego.
+  Zapis „operator !” rozwinięto do != i <>.
+- PDF 86: zaznaczono C; poprawnie A (selektywność jest w przedziale [0, 1]).
+- PDF 87: „może zostać zastosowana” zmieniono na „typowe powody wyboru”,
+  ponieważ pełny skan jest możliwy również dla tabel z indeksami.
+- PDF 90: zaznaczono ostatnie polecenie; poprawne są także REVOKE ... ON P
+  w sesji właściciela Y oraz REVOKE ... ON Y.P. Odtworzono sześć opcji
+  z rozbitych wierszy PDF-a, nadając im litery A–F według kolejności.
+
+Nowe pytania zawierają nazwę źródłowego PDF-a i oryginalny numer pytania,
+widoczne w aplikacji. Różnice i doprecyzowania są w „Weryfikacji klucza”.
+
+SPRAWDZENIE APLIKACJI
+- Kontrola składni obu plików JavaScript: poprawna.
+- Kontrola danych: 89 kolejnych identyfikatorów, poprawne litery odpowiedzi,
+  dostępne źródła i pliki aplikacji; pierwsze 79 rekordów zgodne z wersją sprzed zmiany.
+- Test w Chrome bez okna: przejście przez wszystkie 89 pytań i ich ocenianie,
+  odrzucenie niepełnej odpowiedzi wielokrotnej, ponowienie błędnego pytania,
+  filtry, okno uwag do klucza, zapis nowego i odczyt dotychczasowego postępu.
+  Wszystkie te sprawdzenia zakończyły się powodzeniem.
+
+DOKUMENTACJA UŻYTA DO WERYFIKACJI NOWYCH ODPOWIEDZI
+Histogramy:
+https://docs.oracle.com/en/database/oracle/oracle-database/19/tgsql/histograms.html
+Kompresja indeksów:
+https://docs.oracle.com/en/database/oracle/oracle-database/19/admin/managing-indexes.html
+Clustering factor:
+https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/indexes-and-index-organized-tables.html
+Ścieżki dostępu, INDEX RANGE SCAN i FULL TABLE SCAN:
+https://docs.oracle.com/en/database/oracle/oracle-database/19/tgsql/optimizer-access-paths.html
+Usuwanie statystyk:
+https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_STATS.html
+Selektywność:
+https://docs.oracle.com/en/database/oracle/oracle-database/19/tgsql/query-optimizer-concepts.html
+Przywileje:
+https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/GRANT.html
+Odbieranie przywilejów:
+https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/REVOKE.html

@@ -46,6 +46,11 @@ p, h1, h2 { margin: 0; }
 .intro { padding-block: 45px 31px; }
 .intro h1 { font-size: clamp(2rem, 5vw, 3.75rem); line-height: 1.05; letter-spacing: -.055em; }
 .intro p { margin-top: 13px; color: var(--muted); }
+.order-settings { margin-bottom: 22px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.order-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.order-controls label { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.order-controls input { margin: 0; inline-size: 1.1rem; block-size: 1.1rem; accent-color: var(--accent); flex-shrink: 0; }
+.order-settings p { margin-top: 10px; font-size: .875rem; color: var(--muted); }
 .layout { display: grid; grid-template-columns: minmax(270px, 300px) minmax(0, 1fr); align-items: start; gap: 22px; padding-bottom: 38px; }
 .sidebar { display: grid; gap: 15px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
@@ -113,6 +118,7 @@ fieldset { min-width: 0; padding: 0; margin: 24px 0 0; border: 0; display: grid;
 .letter { color: var(--muted); font: 650 .875rem ui-monospace, monospace; }
 .option-text { overflow-wrap: anywhere; }
 .option-status { display: block; font-size: .875rem; font-weight: 700; margin-top: 3px; }
+.option-origin { display: block; margin-top: 3px; color: var(--muted); font-size: .8rem; }
 .feedback { margin-top: 18px; padding: 14px 16px; border-left: 3px solid currentColor; border-radius: 5px; background: var(--background); }
 .feedback p { margin-top: 5px; color: var(--text); }
 .feedback .audit { color: var(--warn); font-size: .9rem; }

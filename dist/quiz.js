@@ -25,6 +25,10 @@ const sources = {
   update: oracle + "sqlrf/UPDATE.html",
   schema: oracle + "cncpt/tables-and-table-clusters.html",
   select: oracle + "sqlrf/SELECT.html",
+  compression: oracle + "admin/managing-indexes.html",
+  indexConcepts: oracle + "cncpt/indexes-and-index-organized-tables.html",
+  dbmsStats: oracle + "arpls/DBMS_STATS.html",
+  optimizer: oracle + "tgsql/query-optimizer-concepts.html",
 };
 
 const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map(node => [node.id, node]));
@@ -36,16 +40,55 @@ const labels = {
   pending: "niesprawdzone",
 };
 
+function shuffle(values) {
+  const result = [...values];
+  for (let index = result.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [result[index], result[other]] = [result[other], result[index]];
+  }
+  return result;
+}
+
+function isPermutation(values, expected) {
+  return Array.isArray(values) && values.length === expected.length
+    && new Set(values).size === expected.length
+    && values.every(value => expected.includes(value));
+}
+
+function createState(saved = {}) {
+  const settings = {
+    shuffleQuestions: saved.settings?.shuffleQuestions === true,
+    shuffleAnswers: saved.settings?.shuffleAnswers === true,
+  };
+  const ids = questions.map(question => question.id);
+  const questionOrder = isPermutation(saved.questionOrder, ids)
+    ? [...saved.questionOrder]
+    : settings.shuffleQuestions ? shuffle(ids) : ids;
+  const optionOrder = Object.fromEntries(questions.map(question => {
+    const original = [...letters.slice(0, question.options.length)];
+    const stored = saved.optionOrder?.[question.id];
+    return [question.id, isPermutation(stored, original)
+      ? [...stored] : settings.shuffleAnswers ? shuffle(original) : original];
+  }));
+  return {
+    id: Number.isInteger(saved.id) && ids.includes(saved.id)
+      ? saved.id : settings.shuffleQuestions ? questionOrder[0] : ids[0],
+    entries: saved.entries && typeof saved.entries === "object" && !Array.isArray(saved.entries)
+      ? saved.entries : {},
+    settings,
+    questionOrder,
+    optionOrder,
+  };
+}
+
 function initialState() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved && Number.isInteger(saved.id) && saved.id >= 1 && saved.id <= questions.length && saved.entries) {
-      return saved;
-    }
+    if (saved && typeof saved === "object") return createState(saved);
   } catch {
     // The quiz also works without access to browser storage.
   }
-  return { id: 1, entries: {} };
+  return createState();
 }
 
 let state = initialState();
@@ -67,12 +110,28 @@ function status(question) {
   return exactMatch ? "correct" : "incorrect";
 }
 
+function orderedQuestions() {
+  return state.settings.shuffleQuestions
+    ? state.questionOrder.map(id => questions[id - 1]) : questions;
+}
+
+function optionLetters(question) {
+  return state.settings.shuffleAnswers
+    ? state.optionOrder[question.id] : [...letters.slice(0, question.options.length)];
+}
+
+function displayedAnswers(question) {
+  return optionLetters(question).flatMap((letter, index) =>
+    question.answer.includes(letter) ? [letters[index]] : []);
+}
+
 function visibleQuestions() {
+  const ordered = orderedQuestions();
   switch (filter) {
-    case "wrong": return questions.filter(question => status(question) === "incorrect");
-    case "unanswered": return questions.filter(question => status(question) === "pending");
-    case "audit": return questions.filter(question => question.audit);
-    default: return questions;
+    case "wrong": return ordered.filter(question => status(question) === "incorrect");
+    case "unanswered": return ordered.filter(question => status(question) === "pending");
+    case "audit": return ordered.filter(question => question.audit);
+    default: return ordered;
   }
 }
 
@@ -84,8 +143,11 @@ function create(tag, className = "", copy = "") {
 }
 
 function adjacent(visible) {
-  const previous = visible.findLast(question => question.id < state.id);
-  const next = visible.find(question => question.id > state.id);
+  const ordered = orderedQuestions();
+  const index = ordered.findIndex(question => question.id === state.id);
+  const included = new Set(visible);
+  const previous = ordered.slice(0, index).findLast(question => included.has(question));
+  const next = ordered.slice(index + 1).find(question => included.has(question));
   return { previous, next };
 }
 
@@ -99,9 +161,7 @@ function renderSidebar(visible, current) {
   ui["good-count"].textContent = good + " poprawnie";
   ui["bad-count"].textContent = bad + " do powtórki";
   ui.retry.hidden = bad === 0;
-  const gridQuestions = current && !visible.includes(current)
-    ? [...visible, current].sort((a, b) => a.id - b.id)
-    : visible;
+  const gridQuestions = orderedQuestions().filter(question => visible.includes(question) || question === current);
   ui.grid.replaceChildren(...gridQuestions.map(question => {
     const result = status(question);
     const button = create("button", result, question.id);
@@ -115,8 +175,8 @@ function renderSidebar(visible, current) {
 
 function renderOptions(question, entry) {
   const checked = Boolean(entry?.checked);
-  ui.options.replaceChildren(...question.options.map((copy, index) => {
-    const letter = letters[index];
+  ui.options.replaceChildren(...optionLetters(question).map((letter, index) => {
+    const copy = question.options[letters.indexOf(letter)];
     const selected = entry?.selected.includes(letter) ?? false;
     const correct = question.answer.includes(letter);
     const tone = checked && (correct || selected) ? (correct ? " correct" : " incorrect") : "";
@@ -133,7 +193,10 @@ function renderOptions(question, entry) {
     } else if (checked && selected) {
       text.append(create("span", "option-status", "✕ Błędna"));
     }
-    row.append(input, create("span", "letter", letter.toUpperCase()), text);
+    if (checked && state.settings.shuffleAnswers) {
+      text.append(create("span", "option-origin", "W PDF: " + letter.toUpperCase()));
+    }
+    row.append(input, create("span", "letter", letters[index].toUpperCase()), text);
     return row;
   }));
 }
@@ -144,6 +207,11 @@ function formatLetters(values) {
 
 function comparison(question) {
   return "PDF " + formatLetters(question.pdf) + " · Klucz quizu " + formatLetters(question.answer);
+}
+
+function questionOrigin(question) {
+  const file = question.pdfFile || "SQL kolos baza.docx.pdf";
+  return file + " · str. " + question.page + " · nr " + (question.pdfNumber || question.id);
 }
 
 function sourceLink(question) {
@@ -160,7 +228,12 @@ function renderFeedback(question, entry) {
   const correct = status(question) === "correct";
   const box = create("div", "feedback " + (correct ? "good" : "bad"));
   box.append(
-    create("strong", "", correct ? "Dobrze!" : "Jeszcze nie. Poprawny zestaw to " + formatLetters(question.answer) + "."),
+    create("strong", "", correct ? "Dobrze!" : "Jeszcze nie. Poprawny zestaw to " + formatLetters(displayedAnswers(question)) + "."),
+  );
+  if (state.settings.shuffleAnswers) {
+    box.append(create("p", "audit", "Litery w wyjaśnieniu i porównaniu kluczy odpowiadają oznaczeniom „W PDF” przy odpowiedziach."));
+  }
+  box.append(
     create("p", "", question.explanation),
   );
   if (question.audit) {
@@ -171,6 +244,9 @@ function renderFeedback(question, entry) {
 }
 
 function render(keepCurrent = false) {
+  ui["shuffle-questions"].checked = state.settings.shuffleQuestions;
+  ui["shuffle-answers"].checked = state.settings.shuffleAnswers;
+  ui.reshuffle.disabled = !state.settings.shuffleQuestions && !state.settings.shuffleAnswers;
   const visible = visibleQuestions();
   let current = questions[state.id - 1];
   if (!keepCurrent && !visible.includes(current)) {
@@ -188,8 +264,10 @@ function render(keepCurrent = false) {
   }
 
   const entry = state.entries[current.id];
-  ui.position.textContent = "Pytanie " + current.id + " / " + questions.length;
-  ui.page.textContent = "PDF · str. " + current.page;
+  ui.position.textContent = state.settings.shuffleQuestions
+    ? "Kolejność losowa · " + (state.questionOrder.indexOf(current.id) + 1) + " / " + questions.length
+    : "Pytanie " + current.id + " / " + questions.length;
+  ui.page.textContent = questionOrigin(current);
   ui.prompt.textContent = current.prompt;
   renderOptions(current, entry);
   renderFeedback(current, entry);
@@ -215,6 +293,34 @@ function setFilter(value) {
   ui.filter.value = value;
   render();
 }
+
+function reshuffleQuestions() {
+  state.questionOrder = shuffle(questions.map(question => question.id));
+  state.id = state.questionOrder[0];
+}
+
+function reshuffleAnswers() {
+  state.optionOrder = Object.fromEntries(questions.map(question =>
+    [question.id, shuffle([...letters.slice(0, question.options.length)])]));
+}
+
+ui["shuffle-questions"].addEventListener("change", () => {
+  state.settings.shuffleQuestions = ui["shuffle-questions"].checked;
+  if (state.settings.shuffleQuestions) reshuffleQuestions();
+  render();
+});
+
+ui["shuffle-answers"].addEventListener("change", () => {
+  state.settings.shuffleAnswers = ui["shuffle-answers"].checked;
+  if (state.settings.shuffleAnswers) reshuffleAnswers();
+  render();
+});
+
+ui.reshuffle.addEventListener("click", () => {
+  if (state.settings.shuffleQuestions) reshuffleQuestions();
+  if (state.settings.shuffleAnswers) reshuffleAnswers();
+  render();
+});
 
 ui.options.addEventListener("change", () => {
   const selected = [...ui.options.querySelectorAll("input:checked")].map(input => input.value);
@@ -253,7 +359,7 @@ ui["show-all"].addEventListener("click", () => {
 });
 
 ui.retry.addEventListener("click", () => {
-  const wrong = questions.filter(question => status(question) === "incorrect");
+  const wrong = orderedQuestions().filter(question => status(question) === "incorrect");
   wrong.forEach(question => delete state.entries[question.id]);
   state.id = wrong[0].id;
   setFilter("all");
@@ -261,19 +367,20 @@ ui.retry.addEventListener("click", () => {
 });
 
 ui.restart.addEventListener("click", () => {
-  if (!window.confirm("Wyczyścić wszystkie odpowiedzi i zacząć od pytania 1?")) return;
-  state = { id: 1, entries: {} };
+  if (!window.confirm("Wyczyścić wszystkie odpowiedzi i zacząć od nowa?")) return;
+  state = createState({ settings: state.settings });
   setFilter("all");
   focusQuestion();
 });
 
 ui["review-key"].addEventListener("click", () => {
   const notes = questions.filter(question => question.audit);
-  ui["key-summary"].textContent = "Sprawdzono " + questions.length + " pytań. Poniżej są różnice w kluczu, poprawki w treści i przypadki zależne od wersji lub ustawień Oracle.";
+  ui["key-summary"].textContent = "Sprawdzono " + questions.length + " pytań. Poniżej są różnice w kluczu, poprawki w treści i przypadki zależne od wersji lub ustawień Oracle. Litery w tym zestawieniu odnoszą się do oryginalnej kolejności odpowiedzi w PDF.";
   ui["key-notes"].replaceChildren(...notes.map(question => {
     const item = create("li");
     item.append(
       create("strong", "", "Pytanie " + question.id + " · " + comparison(question)),
+      create("p", "", questionOrigin(question)),
       create("p", "", question.explanation),
       sourceLink(question),
     );
